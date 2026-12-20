@@ -1,0 +1,4 @@
+node_modules/
+.DS_Store
+# The sources the dictionaries are built from (scripts/build.mjs): downloaded, never in git
+sources/

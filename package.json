@@ -1,0 +1,15 @@
+{
+  "name": "descaps-words",
+  "version": "1.0.0",
+  "description": "The word lists shared by Pigment (the Wordle solver) and Ensemble (the word game): French, English, Spanish, Portuguese, German and Italian, 4 to 11 letters, by frequency, with flags.",
+  "license": "(AGPL-3.0-or-later AND CC-BY-SA-4.0)",
+  "type": "module",
+  "exports": {
+    "./meta.json": "./dict/meta.json",
+    "./dict/*": "./dict/*"
+  },
+  "files": ["dict", "scripts"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
