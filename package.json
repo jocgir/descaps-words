@@ -11,7 +11,7 @@
   "files": ["dict", "scripts"],
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "lint": "biome ci .",
+    "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write ."
   },
   "devDependencies": {

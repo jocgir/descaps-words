@@ -40,6 +40,8 @@ Then tag a new version (`v1.1.0` for added or changed words), and move each app 
 
 `npm test` checks every file against `meta.json`: sizes, letters, no word twice, only the flags the language declares.
 
+`npm run lint` checks the code's style and common mistakes with [Biome](https://biomejs.dev) (`biome.json`); `npm run format` fixes what it can.
+
 ## Adding a language
 
 A frequency list and a Hunspell dictionary are enough: add the language to `LANGS` in `scripts/build.mjs`, its `letters`, `flags` and `sources` to `meta.json`, and build it.
