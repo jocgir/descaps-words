@@ -40,6 +40,8 @@ Ensuite, taguez une nouvelle version (`v1.1.0` pour des mots ajoutés ou changé
 
 `npm test` vérifie chaque fichier par rapport à `meta.json` : tailles, lettres, aucun mot en double, seulement les indicateurs que la langue déclare.
 
+`npm run lint` vérifie le style du code et les erreurs courantes avec [Biome](https://biomejs.dev) (`biome.json`) ; `npm run format` corrige ce qui peut l'être.
+
 ## Ajouter une langue
 
 Une liste de fréquences et un dictionnaire Hunspell suffisent : ajoutez la langue à `LANGS` dans `scripts/build.mjs`, ses `letters`, `flags` et `sources` à `meta.json`, puis construisez-la.
