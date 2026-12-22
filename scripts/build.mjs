@@ -28,13 +28,44 @@ const file = p => new URL(p, root);
 
 /** What each language is built from, and how its words are told apart. */
 const LANGS = {
-  es: { freq: 'es', dic: 'es_ES', keep: 'ñ', conjugated: /(ar|er|ir)$/, proper: true,
-    singulars: w => [w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ces$/, 'z')] },
-  pt: { freq: 'pt_br', dic: 'pt_BR', keep: '', conjugated: null, proper: true,
-    singulars: w => [w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/(ões|ães|ãos)$/, 'ão'), w.replace(/is$/, 'l'), w.replace(/ns$/, 'm')] },
-  it: { freq: 'it', dic: 'it_IT', keep: '', conjugated: null, proper: true,
-    singulars: w => [w.replace(/i$/, 'o'), w.replace(/i$/, 'e'), w.replace(/e$/, 'a'), w.replace(/hi$/, 'o'), w.replace(/ghe$/, 'ga'), w.replace(/che$/, 'ca')] },
-  de: { freq: 'de', dic: 'de_DE_frami', keep: '', conjugated: /^[a-zäöüß]+(en|ern|eln)$/, proper: false, singulars: null }
+  es: {
+    freq: 'es',
+    dic: 'es_ES',
+    keep: 'ñ',
+    conjugated: /(ar|er|ir)$/,
+    proper: true,
+    singulars: w => [w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ces$/, 'z')],
+  },
+  pt: {
+    freq: 'pt_br',
+    dic: 'pt_BR',
+    keep: '',
+    conjugated: null,
+    proper: true,
+    singulars: w => [
+      w.replace(/s$/, ''),
+      w.replace(/es$/, ''),
+      w.replace(/(ões|ães|ãos)$/, 'ão'),
+      w.replace(/is$/, 'l'),
+      w.replace(/ns$/, 'm'),
+    ],
+  },
+  it: {
+    freq: 'it',
+    dic: 'it_IT',
+    keep: '',
+    conjugated: null,
+    proper: true,
+    singulars: w => [
+      w.replace(/i$/, 'o'),
+      w.replace(/i$/, 'e'),
+      w.replace(/e$/, 'a'),
+      w.replace(/hi$/, 'o'),
+      w.replace(/ghe$/, 'ga'),
+      w.replace(/che$/, 'ca'),
+    ],
+  },
+  de: { freq: 'de', dic: 'de_DE_frami', keep: '', conjugated: /^[a-zäöüß]+(en|ern|eln)$/, proper: false, singulars: null },
 };
 const COMMON_PER_MILLION = 1;
 const MIN_COUNT = 2;
@@ -51,7 +82,11 @@ function fold(word, keep) {
 
 /** Runs Hunspell on words, one per line; returns its output. */
 function hunspell(dic, args, words) {
-  const r = spawnSync('hunspell', ['-i', 'UTF-8', '-d', file(`sources/hunspell/${dic}`).pathname, ...args], { input: words.join('\n') + '\n', maxBuffer: 1 << 30, encoding: 'utf8' });
+  const r = spawnSync('hunspell', ['-i', 'UTF-8', '-d', file(`sources/hunspell/${dic}`).pathname, ...args], {
+    input: words.join('\n') + '\n',
+    maxBuffer: 1 << 30,
+    encoding: 'utf8',
+  });
   if (r.status !== 0) throw new Error(`hunspell: ${r.stderr}`);
   return r.stdout;
 }
@@ -74,7 +109,9 @@ const cap = w => w[0].toUpperCase() + w.slice(1);
  */
 function nameEntries(dic) {
   const out = new Set();
-  for (const l of readFileSync(file(`sources/hunspell/${dic}.dic`), 'utf8').split('\n').slice(1)) {
+  for (const l of readFileSync(file(`sources/hunspell/${dic}.dic`), 'utf8')
+    .split('\n')
+    .slice(1)) {
     const [w, flags = ''] = l.split(/[\t ]/)[0].split('/');
     if (/^[A-ZÄÖÜ][a-zäöüß]+$/.test(w) && /^[SMm]*$/.test(flags)) out.add(w);
   }
@@ -85,11 +122,13 @@ const COMMON_NOT_PROPER = new Set(['ESSEN']);
 
 /** The proper nouns the other languages' dictionaries already flag (German capitalises every noun: it borrows theirs). */
 function borrowedProper(except) {
-  const meta = JSON.parse(readFileSync(file('dict/meta.json'), 'utf8')), out = new Set();
+  const meta = JSON.parse(readFileSync(file('dict/meta.json'), 'utf8')),
+    out = new Set();
   for (const [code, m] of Object.entries(meta)) {
     if (code === except || !m.flags?.includes('proper')) continue;
     for (const len of Object.keys(m.lengths)) {
-      const words = readFileSync(file(`dict/${code}-${len}.txt`), 'utf8').trim(), flags = readFileSync(file(`dict/${code}-${len}.f.txt`), 'utf8').trim();
+      const words = readFileSync(file(`dict/${code}-${len}.txt`), 'utf8').trim(),
+        flags = readFileSync(file(`dict/${code}-${len}.f.txt`), 'utf8').trim();
       for (let i = 0; i < flags.length; i++) if ((flags.charCodeAt(i) - 48) & FLAG.proper) out.add(words.slice(i * +len, (i + 1) * +len));
     }
   }
@@ -110,21 +149,30 @@ function build(code) {
     if (len >= 4 && len <= 11) counts.set(w, (counts.get(w) || 0) + +n);
   }
   const words = [...counts.keys()];
-  const lower = accepted(L.dic, words), upper = accepted(L.dic, words.map(cap));
+  const lower = accepted(L.dic, words),
+    upper = accepted(L.dic, words.map(cap));
   // The form Hunspell knows: lower case first, else capitalised.
   const known = words.filter(w => lower.has(w) || upper.has(cap(w))).map(w => (lower.has(w) ? w : cap(w)));
-  const stemsOf = stems(L.dic, known), borrowed = L.proper ? null : borrowedProper(code), named = L.proper ? null : nameEntries(L.dic);
+  const stemsOf = stems(L.dic, known),
+    borrowed = L.proper ? null : borrowedProper(code),
+    named = L.proper ? null : nameEntries(L.dic);
   // The singulars a word may come from, and those Hunspell accepts.
   const singularsOf = w => (L.singulars ? L.singulars(w.toLowerCase()).filter(x => x !== w.toLowerCase() && x.length >= 2) : []);
   const realSingulars = accepted(L.dic, [...new Set(known.flatMap(singularsOf))]);
 
   const flagsOf = w => {
     let f = 0;
-    if (L.proper ? /^[A-ZÀ-Ý]/.test(w) : borrowed.has(fold(w, L.keep)) && named.has(w) && !COMMON_NOT_PROPER.has(fold(w, L.keep))) f |= FLAG.proper;
+    if (L.proper ? /^[A-ZÀ-Ý]/.test(w) : borrowed.has(fold(w, L.keep)) && named.has(w) && !COMMON_NOT_PROPER.has(fold(w, L.keep)))
+      f |= FLAG.proper;
     const ss = stemsOf.get(w) || [];
     if (ss.some(s => s.toLowerCase() === w.toLowerCase())) return f;
     // A plural: its singular is a word (es, pt, it), or its stem is a noun it is not (de: HÄUSER → Haus).
-    if (L.singulars ? singularsOf(w).some(x => realSingulars.has(x)) : ss.some(s => /^[A-ZÄÖÜ]/.test(s) && s.toLowerCase() !== w.toLowerCase())) return f | FLAG.plural;
+    if (
+      L.singulars
+        ? singularsOf(w).some(x => realSingulars.has(x))
+        : ss.some(s => /^[A-ZÄÖÜ]/.test(s) && s.toLowerCase() !== w.toLowerCase())
+    )
+      return f | FLAG.plural;
     if (L.conjugated && ss.length && ss.every(s => L.conjugated.test(s))) return f | FLAG.conjugated;
     return f;
   };
@@ -132,10 +180,14 @@ function build(code) {
   // One entry per folded word: its counts added, its flags those of its most common form.
   const byFolded = new Map();
   for (const w of known) {
-    const key = fold(w, L.keep), n = counts.get(w.toLowerCase()) ?? counts.get(w) ?? 0;
+    const key = fold(w, L.keep),
+      n = counts.get(w.toLowerCase()) ?? counts.get(w) ?? 0;
     const e = byFolded.get(key) ?? { n: 0, best: 0, flags: 0 };
     e.n += n;
-    if (n > e.best) { e.best = n; e.flags = flagsOf(w); }
+    if (n > e.best) {
+      e.best = n;
+      e.flags = flagsOf(w);
+    }
     byFolded.set(key, e);
   }
   const meta = JSON.parse(readFileSync(file('dict/meta.json'), 'utf8'));
@@ -149,11 +201,19 @@ function build(code) {
     writeFileSync(file(`dict/${code}-${len}.f.txt`), list.map(([, e]) => String.fromCharCode(48 + e.flags)).join('') + '\n');
     meta[code].lengths[len] = { words: list.length, common };
     const count = f => list.filter(([, e]) => e.flags & f).length;
-    console.log(`${code}-${len}: ${list.length} words, ${common} common · plural ${count(FLAG.plural)} · conjugated ${count(FLAG.conjugated)} · proper ${count(FLAG.proper)} · ${list.slice(0, 12).map(([w]) => w).join(' ')}`);
+    console.log(
+      `${code}-${len}: ${list.length} words, ${common} common · plural ${count(FLAG.plural)} · conjugated ${count(FLAG.conjugated)} · proper ${count(FLAG.proper)} · ${list
+        .slice(0, 12)
+        .map(([w]) => w)
+        .join(' ')}`,
+    );
   }
   writeFileSync(file('dict/meta.json'), JSON.stringify(meta, null, 1) + '\n');
 }
 
 const codes = process.argv.slice(2);
-if (!codes.length || codes.some(c => !LANGS[c])) { console.error(`Usage: node scripts/build.mjs ${Object.keys(LANGS).join(' ')}`); process.exit(1); }
+if (!codes.length || codes.some(c => !LANGS[c])) {
+  console.error(`Usage: node scripts/build.mjs ${Object.keys(LANGS).join(' ')}`);
+  process.exit(1);
+}
 for (const c of codes) build(c);
